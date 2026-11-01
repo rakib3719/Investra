@@ -227,6 +227,21 @@ export function ConsultantOverviewPage({ user }: { user: AuthUser }) {
               </Link>
 
               <Link
+                href="/dashboard/consultant/calendar"
+                className="group rounded-xl border border-slate-200 p-4 hover:border-emerald-500 hover:bg-emerald-50/20 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-emerald-100 p-2 text-emerald-800 group-hover:bg-emerald-600 group-hover:text-white transition">
+                    <CalendarDays className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-900">1-on-1 Sessions</h4>
+                    <p className="text-xs text-slate-500 mt-0.5">Manage schedule &amp; video calls</p>
+                  </div>
+                </div>
+              </Link>
+
+              <Link
                 href="/dashboard/consultant/earnings"
                 className="group rounded-xl border border-slate-200 p-4 hover:border-emerald-500 hover:bg-emerald-50/20 transition"
               >
@@ -252,21 +267,6 @@ export function ConsultantOverviewPage({ user }: { user: AuthUser }) {
                   <div>
                     <h4 className="font-bold text-sm text-slate-900">Identity &amp; KYC</h4>
                     <p className="text-xs text-slate-500 mt-0.5">Verify credentials</p>
-                  </div>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/consultant/profile"
-                className="group rounded-xl border border-slate-200 p-4 hover:border-emerald-500 hover:bg-emerald-50/20 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-emerald-100 p-2 text-emerald-800 group-hover:bg-emerald-600 group-hover:text-white transition">
-                    <Users className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-slate-900">Advisor Profile</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Public bio &amp; branding</p>
                   </div>
                 </div>
               </Link>
