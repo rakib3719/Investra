@@ -11,6 +11,11 @@ import { ConsultantProfileKycView } from "./pages/ConsultantProfileKycView";
 import { ConsultantOverviewPage } from "./pages/ConsultantOverviewPage";
 import { ConsultantCoursesPage } from "./pages/ConsultantCoursesPage";
 import { ConsultantEarningsPage } from "./pages/ConsultantEarningsPage";
+import { ConsultantSessionsPage } from "./pages/ConsultantSessionsPage";
+import { ConsultantAdvisoryPage } from "./pages/ConsultantAdvisoryPage";
+import { ConsultantDealRoomPage } from "./pages/ConsultantDealRoomPage";
+import { ConsultantClientsPage } from "./pages/ConsultantClientsPage";
+import { ConsultantReportsPage } from "./pages/ConsultantReportsPage";
 
 export function ConsultantWorkspace({
   user,
@@ -31,6 +36,16 @@ export function ConsultantWorkspace({
     content = <ConsultantCoursesPage user={user} />;
   } else if (activeSection === "earnings") {
     content = <ConsultantEarningsPage user={user} />;
+  } else if (activeSection === "calendar") {
+    content = <ConsultantSessionsPage user={user} />;
+  } else if (activeSection === "advisory") {
+    content = <ConsultantAdvisoryPage user={user} />;
+  } else if (activeSection === "deal-room") {
+    content = <ConsultantDealRoomPage user={user} />;
+  } else if (activeSection === "clients") {
+    content = <ConsultantClientsPage user={user} />;
+  } else if (activeSection === "reports") {
+    content = <ConsultantReportsPage user={user} />;
   } else if (activeSection === "profile") {
     content = <ConsultantProfileKycView user={user} initialTab="profile" />;
   } else if (activeSection === "kyc") {

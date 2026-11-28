@@ -66,6 +66,10 @@ export const env = {
   SMTP_PASSWORD: process.env.SMTP_PASSWORD || '',
   SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || '',
 
+  // Cloud Email APIs (Required for Render Free tier where outbound SMTP ports 25/465/587 are blocked)
+  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  BREVO_API_KEY: process.env.BREVO_API_KEY || '',
+
   // Cloudflare R2 Dual-Bucket Storage
   R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
   R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '',
