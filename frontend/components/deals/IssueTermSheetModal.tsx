@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
+  Building2,
   CircleDollarSign,
   FileText,
   Lock,
@@ -18,6 +19,8 @@ import {
 import { uploadMediaPipeline } from "@/lib/api/media";
 import { toast } from "@/lib/toast";
 import { InvestraInlineLoader } from "../ui/InvestraLoader";
+import { useCampaignsQuery } from "@/lib/campaigns/campaigns-hooks";
+import type { Campaign } from "@/lib/campaigns/types";
 
 interface IssueTermSheetModalProps {
   isOpen: boolean;
@@ -42,6 +45,7 @@ export function IssueTermSheetModal({
 }: IssueTermSheetModalProps) {
   const [startupName, setStartupName] = useState(defaultStartupName);
   const [entrepreneurId, setEntrepreneurId] = useState(defaultEntrepreneurId);
+  const [businessId, setBusinessId] = useState(defaultBusinessId || "");
   const [amount, setAmount] = useState<number>(defaultAmount);
   const [instrument, setInstrument] = useState<InvestmentInstrument>("SAFE");
   const [valuation, setValuation] = useState<string>("");
@@ -56,6 +60,18 @@ export function IssueTermSheetModal({
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [docFileName, setDocFileName] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Load campaigns so if no defaultEntrepreneurId was provided, the investor can select a startup
+  const { data: campaignsData, isLoading: isLoadingCampaigns } = useCampaignsQuery({ limit: 50 });
+  const campaigns: Campaign[] = campaignsData?.items || [];
+
+  useEffect(() => {
+    if (defaultEntrepreneurId) {
+      setEntrepreneurId(defaultEntrepreneurId);
+      setStartupName(defaultStartupName);
+      if (defaultBusinessId) setBusinessId(defaultBusinessId);
+    }
+  }, [defaultEntrepreneurId, defaultStartupName, defaultBusinessId, isOpen]);
 
   if (!isOpen) return null;
 
@@ -78,12 +94,8 @@ export function IssueTermSheetModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!startupName.trim()) {
-      toast.error("Startup name is required");
-      return;
-    }
-    if (!entrepreneurId.trim()) {
-      toast.error("Entrepreneur ID is required");
+    if (!startupName.trim() || !entrepreneurId.trim()) {
+      toast.error("Please select a target startup / founder to issue this term sheet.");
       return;
     }
     if (!amount || amount <= 0) {
@@ -99,7 +111,7 @@ export function IssueTermSheetModal({
     try {
       await CommitmentsApi.createCommitment({
         entrepreneurId,
-        businessId: defaultBusinessId,
+        businessId: businessId || defaultBusinessId,
         introRequestId: defaultIntroRequestId,
         startupName: startupName.trim(),
         amount: Number(amount),
@@ -152,25 +164,63 @@ export function IssueTermSheetModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          {/* Company & Amount Row */}
+          {/* Target Startup / Founder Selector & Amount Row */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Startup Name
+                Target Startup &amp; Founder <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                required
-                value={startupName}
-                onChange={(e) => setStartupName(e.target.value)}
-                placeholder="e.g. Apex Ledger"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none"
-              />
+              {defaultEntrepreneurId && defaultStartupName ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs font-semibold text-emerald-900 flex items-center justify-between">
+                  <div className="flex items-center gap-2 truncate">
+                    <Building2 className="h-4 w-4 text-emerald-700 shrink-0" />
+                    <span className="truncate">{defaultStartupName}</span>
+                  </div>
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">
+                    Direct Intro
+                  </span>
+                </div>
+              ) : (
+                <div className="relative">
+                  <select
+                    required
+                    value={businessId}
+                    onChange={(e) => {
+                      const chosenId = e.target.value;
+                      setBusinessId(chosenId);
+                      const chosen = campaigns.find((c) => c.id === chosenId);
+                      if (chosen) {
+                        setStartupName(chosen.title);
+                        setEntrepreneurId(chosen.entrepreneurId || chosen.entrepreneur?.id || "");
+                        if (chosen.valuation) {
+                          setValuation(String(chosen.valuation));
+                        }
+                      } else {
+                        setStartupName("");
+                        setEntrepreneurId("");
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none"
+                  >
+                    <option value="">-- Select a Verified Startup --</option>
+                    {campaigns.map((c) => {
+                      const founder = c.entrepreneur
+                        ? `${c.entrepreneur.firstName || ""} ${c.entrepreneur.lastName || ""}`.trim()
+                        : "Founder";
+                      return (
+                        <option key={c.id} value={c.id}>
+                          {c.title} ({c.stage?.replace("_", " ") || "Stage"} · {founder})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Commitment Ticket Size (USD)
+                Commitment Ticket Size (USD) <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <CircleDollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />

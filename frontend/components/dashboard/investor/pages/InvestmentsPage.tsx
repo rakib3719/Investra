@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Clock,
+  Compass,
   Download,
   ExternalLink,
   FileText,
@@ -93,13 +94,21 @@ export function InvestmentsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#064e3b] hover:bg-[#043d2e] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition"
-        >
-          <Plus className="h-4 w-4" /> Issue New Term Sheet
-        </button>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/dashboard/investor/opportunities"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition"
+          >
+            <Compass className="h-4 w-4 text-emerald-700" /> Discover Startups
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#064e3b] hover:bg-[#043d2e] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" /> Issue Term Sheet
+          </button>
+        </div>
       </div>
 
       {/* KPI Metrics */}
@@ -177,15 +186,21 @@ export function InvestmentsPage() {
             </div>
             <h3 className="text-base font-bold text-slate-800">No investment commitments found</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              When you accept a founder&apos;s introduction or issue a formal term sheet, your capital position will be tracked here with milestone progression.
+              When you issue a formal term sheet to a founder or execute a deal from your dealflow, your capital position will be tracked here with live metrics and document vault.
             </p>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/dashboard/investor/opportunities"
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100/70 px-4 py-2 text-xs font-bold text-emerald-900 transition"
+              >
+                <Compass className="h-4 w-4 text-emerald-700" /> Explore Dealflow &amp; Startups
+              </Link>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2 text-xs font-bold text-white transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#064e3b] hover:bg-[#043d2e] px-4 py-2 text-xs font-bold text-white transition cursor-pointer"
               >
-                <Plus className="h-4 w-4" /> Issue Your First Term Sheet
+                <Plus className="h-4 w-4" /> Issue a Term Sheet
               </button>
             </div>
           </div>
