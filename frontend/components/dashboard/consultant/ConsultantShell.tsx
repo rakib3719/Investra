@@ -48,11 +48,8 @@ const navigation: {
   { section: "profile", label: "Profile", icon: User },
   { section: "courses", label: "Course Studio", icon: BookOpen },
   { section: "earnings", label: "Earnings & Payouts", icon: WalletCards },
-  { section: "clients", label: "Client workspace", icon: Users },
-  { section: "advisory", label: "Advisory work", icon: Handshake },
-  { section: "deal-room", label: "Deal room", icon: BriefcaseBusiness },
-  { section: "reports", label: "Reports", icon: FileBarChart },
   { section: "calendar", label: "1-on-1 Sessions", icon: CalendarDays },
+  { section: "clients", label: "Client workspace", icon: Users },
   { section: "messages", label: "Messages", icon: MessageSquare, badge: "2" },
   { section: "settings", label: "Settings", icon: Settings },
 ];

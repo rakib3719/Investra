@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { FiUser, FiArrowRight } from "react-icons/fi";
 import ShinyText from "@/components/ui/ShinyText";
 
@@ -99,13 +100,19 @@ const ConsultantSection = () => {
                 Connect with our expert team to understand business metrics, transaction structures, and the detailed performance of our active modules.
               </p>
               <div className="flex flex-wrap items-center gap-[16px]">
-                <button className="bg-[#064e3b] hover:bg-[#043c2e] text-white text-[13px] font-bold px-[26px] py-[13px] rounded-[10px] transition-colors font-heading shadow-xs flex items-center gap-2 cursor-pointer">
+                <Link
+                  href="/consultants"
+                  className="bg-[#064e3b] hover:bg-[#043c2e] text-white text-[13px] font-bold px-[26px] py-[13px] rounded-[10px] transition-colors font-heading shadow-xs flex items-center gap-2 cursor-pointer"
+                >
                   <span>Connect with an Advisor</span>
                   <FiArrowRight className="w-4 h-4" />
-                </button>
-                <button className="border border-slate-200 hover:border-[#064e3b] text-slate-700 hover:text-[#064e3b] text-[13px] font-bold px-[26px] py-[13px] rounded-[10px] transition-colors font-heading cursor-pointer">
+                </Link>
+                <Link
+                  href="/advisors"
+                  className="border border-slate-200 hover:border-[#064e3b] text-slate-700 hover:text-[#064e3b] text-[13px] font-bold px-[26px] py-[13px] rounded-[10px] transition-colors font-heading cursor-pointer"
+                >
                   Learn about Advisory Rates
-                </button>
+                </Link>
               </div>
             </div>
 

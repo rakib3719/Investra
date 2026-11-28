@@ -31,6 +31,7 @@ import { ConnectFounderModal, type ConnectFounderTarget } from "@/components/dea
 import { CompareFloatingDock, type DockDeal } from "@/components/deals/CompareFloatingDock";
 import { useSubscriptionGate } from "@/lib/auth/useSubscriptionGate";
 import { SubscriptionRequiredModal } from "@/components/auth/SubscriptionRequiredModal";
+import { CampaignCoverImage } from "@/components/deals/CampaignCoverImage";
 
 const fallbackCampaigns: Campaign[] = [
   {
@@ -308,10 +309,11 @@ export default function InvestmentFundsDirectory() {
                     <div>
                       {/* Image & Badges */}
                       <div className="relative h-48 w-full overflow-hidden">
-                        <img
-                          src={camp.bannerImage || "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=600&q=80"}
+                        <CampaignCoverImage
+                          src={camp.bannerImage}
                           alt={camp.title}
-                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                          categoryName={categoryName}
+                          aspectClassName="h-48 w-full"
                         />
                         <div className="absolute top-4 left-4 flex gap-2">
                           <span className="bg-[#064E3B] text-white text-[10px] font-bold font-heading px-2.5 py-1 rounded-full uppercase tracking-wider">
