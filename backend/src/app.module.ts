@@ -21,6 +21,7 @@ import { MessagesModule } from './modules/messages/messages.module';
 import { CommitmentsModule } from './modules/commitments/commitments.module';
 import { ConsultationsModule } from './modules/consultations/consultations.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ContactModule } from './modules/contact/contact.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     CommitmentsModule,
     ConsultationsModule,
     NotificationsModule,
+    ContactModule,
   ],
   controllers: [AppController],
   providers: [
