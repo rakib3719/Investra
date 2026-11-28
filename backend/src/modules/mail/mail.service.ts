@@ -106,15 +106,17 @@ export class MailService {
     email: string,
     token: string,
     name?: string,
+    frontendBaseUrl?: string,
   ): Promise<boolean> {
-    const verificationUrl = `${env.FRONTEND_URL}/verify-email?token=${encodeURIComponent(token)}`;
+    const baseUrl = (frontendBaseUrl || env.FRONTEND_URL).replace(/\/+$/, '');
+    const verificationUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
 
     const template = buildVerificationEmail({
       email,
       name,
       verificationUrl,
       expiresInHours: 24,
-      frontendUrl: env.FRONTEND_URL,
+      frontendUrl: baseUrl,
     });
 
     return this.send({
@@ -129,15 +131,17 @@ export class MailService {
     email: string,
     token: string,
     name?: string,
+    frontendBaseUrl?: string,
   ): Promise<boolean> {
-    const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${encodeURIComponent(token)}`;
+    const baseUrl = (frontendBaseUrl || env.FRONTEND_URL).replace(/\/+$/, '');
+    const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
 
     const template = buildPasswordResetEmail({
       email,
       name,
       resetUrl,
       expiresInMinutes: 60,
-      frontendUrl: env.FRONTEND_URL,
+      frontendUrl: baseUrl,
     });
 
     return this.send({
