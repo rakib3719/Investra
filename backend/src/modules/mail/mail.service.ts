@@ -26,24 +26,80 @@ function parseSender(fromStr: string): { name: string; email: string } {
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private readonly transporter: Transporter;
+  private transporter: Transporter | null = null;
+  private gmailClient: any = null;
 
   constructor() {
-    this.transporter = createTransport({
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
-      auth:
-        env.SMTP_USER && env.SMTP_PASSWORD
-          ? {
-              user: env.SMTP_USER,
-              pass: env.SMTP_PASSWORD,
-            }
-          : undefined,
-      connectionTimeout: 10000, // 10 seconds
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
+    this.initGmailClient();
+    this.initSmtpTransporter();
+  }
+
+  private initGmailClient(): void {
+    if (
+      env.GMAIL_CLIENT_ID &&
+      env.GMAIL_CLIENT_SECRET &&
+      env.GMAIL_REFRESH_TOKEN
+    ) {
+      try {
+        // Dynamically require to avoid loading all 300+ Google API type definitions during tsc compilation
+        const { google } = require('googleapis');
+        const oauth2Client = new google.auth.OAuth2(
+          env.GMAIL_CLIENT_ID,
+          env.GMAIL_CLIENT_SECRET,
+        );
+
+        oauth2Client.setCredentials({
+          refresh_token: env.GMAIL_REFRESH_TOKEN,
+        });
+
+        this.gmailClient = google.gmail({
+          version: 'v1',
+          auth: oauth2Client,
+        });
+
+        this.logger.log('Gmail REST API (OAuth 2.0) initialized successfully.');
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to initialize Gmail OAuth2 client: ${err?.message || err}`,
+        );
+      }
+    }
+  }
+
+  private initSmtpTransporter(): void {
+    if (env.SMTP_USER && env.SMTP_PASSWORD) {
+      this.transporter = createTransport({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        secure: env.SMTP_SECURE,
+        auth: {
+          user: env.SMTP_USER,
+          pass: env.SMTP_PASSWORD,
+        },
+        connectionTimeout: 10000, // 10 seconds
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+    }
+  }
+
+  private getGmailClient(): any {
+    if (
+      !this.gmailClient &&
+      env.GMAIL_CLIENT_ID &&
+      env.GMAIL_CLIENT_SECRET &&
+      env.GMAIL_REFRESH_TOKEN
+    ) {
+      this.initGmailClient();
+    }
+    return this.gmailClient;
+  }
+
+  private getSmtpTransporter(): Transporter | null {
+    if (!this.transporter && env.SMTP_USER && env.SMTP_PASSWORD) {
+      this.initSmtpTransporter();
+    }
+    return this.transporter;
   }
 
   async sendVerificationEmail(
@@ -203,118 +259,151 @@ export class MailService {
     text: string;
     html: string;
   }): Promise<boolean> {
-    if (env.RESEND_API_KEY) {
-      return this.sendViaResend(message);
+    const gmail = this.getGmailClient();
+    if (gmail) {
+      return this.sendViaGmailApi(message, gmail);
     }
 
-    if (env.BREVO_API_KEY) {
-      return this.sendViaBrevo(message);
+    const smtp = this.getSmtpTransporter();
+    if (smtp) {
+      return this.sendViaSmtp(message, smtp);
     }
 
-    if (!env.SMTP_USER || !env.SMTP_PASSWORD) {
-      this.logger.warn(
-        `Email service credentials not configured. Please provide RESEND_API_KEY, BREVO_API_KEY, or SMTP_USER/SMTP_PASSWORD. Skipped sending email to ${message.to}.`,
-      );
-      return false;
-    }
-
-    return this.sendViaSmtp(message);
+    this.logger.warn(
+      `No email delivery credentials configured (Gmail REST API OAuth2 or SMTP). Skipped sending email to ${message.to}.`,
+    );
+    return false;
   }
 
-  private async sendViaResend(message: {
-    to: string;
-    subject: string;
-    text: string;
-    html: string;
-  }): Promise<boolean> {
+  private async sendViaGmailApi(
+    message: {
+      to: string;
+      subject: string;
+      text: string;
+      html: string;
+    },
+    gmail: any,
+  ): Promise<boolean> {
     try {
-      const from = env.SMTP_FROM || 'Investra <onboarding@resend.dev>';
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from,
-          to: [message.to],
-          subject: message.subject,
-          text: message.text,
-          html: message.html,
-        }),
+      const senderEmail =
+        env.GMAIL_USER ||
+        (env.SMTP_FROM ? parseSender(env.SMTP_FROM).email : '');
+      const from =
+        env.SMTP_FROM ||
+        (senderEmail ? `Investra <${senderEmail}>` : 'Investra');
+
+      const raw = this.buildMimeMessage({
+        from,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
       });
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        this.logger.error(
-          `Unable to send email to ${message.to} via Resend API [HTTP ${res.status}]: ${errorText}`,
-        );
-        return false;
-      }
-
-      this.logger.log(`Email successfully sent to ${message.to} via Resend API`);
-      return true;
-    } catch (error: any) {
-      this.logger.error(
-        `Unable to send email to ${message.to} via Resend API: ${error?.message || error}`,
-      );
-      return false;
-    }
-  }
-
-  private async sendViaBrevo(message: {
-    to: string;
-    subject: string;
-    text: string;
-    html: string;
-  }): Promise<boolean> {
-    try {
-      const fromStr =
-        env.SMTP_FROM || env.SMTP_USER || 'Investra <support@investra.com>';
-      const sender = parseSender(fromStr);
-
-      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          'api-key': env.BREVO_API_KEY,
-          'Content-Type': 'application/json',
-          accept: 'application/json',
-        },
-        body: JSON.stringify({
-          sender,
-          to: [{ email: message.to }],
-          subject: message.subject,
-          htmlContent: message.html,
-          textContent: message.text,
-        }),
+      await gmail.users.messages.send({
+        userId: env.GMAIL_USER || 'me',
+        requestBody: { raw },
       });
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        this.logger.error(
-          `Unable to send email to ${message.to} via Brevo API [HTTP ${res.status}]: ${errorText}`,
-        );
-        return false;
-      }
-
-      this.logger.log(`Email successfully sent to ${message.to} via Brevo API`);
+      this.logger.log(
+        `Email successfully sent to ${message.to} via Gmail REST API`,
+      );
       return true;
     } catch (error: any) {
+      // Sanitize error message to prevent leaking any tokens/credentials in logs
+      const safeErrorMsg =
+        error?.response?.data?.error?.message ||
+        error?.message ||
+        'Unknown Gmail API error';
+
       this.logger.error(
-        `Unable to send email to ${message.to} via Brevo API: ${error?.message || error}`,
+        `Unable to send email to ${message.to} via Gmail REST API: ${safeErrorMsg}`,
       );
+
+      // Attempt fallback to SMTP if configured
+      const smtp = this.getSmtpTransporter();
+      if (smtp) {
+        this.logger.warn(
+          `Attempting fallback to SMTP for email to ${message.to}...`,
+        );
+        return this.sendViaSmtp(message, smtp);
+      }
+
       return false;
     }
   }
 
-  private async sendViaSmtp(message: {
+  private buildMimeMessage(params: {
+    from: string;
     to: string;
     subject: string;
-    text: string;
-    html: string;
-  }): Promise<boolean> {
+    text?: string;
+    html?: string;
+  }): string {
+    const boundary = `====boundary_${Date.now()}_${Math.random().toString(36).substring(2)}====`;
+    const subjectEncoded = `=?UTF-8?B?${Buffer.from(params.subject, 'utf-8').toString('base64')}?=`;
+
+    const headers: string[] = [
+      `From: ${params.from}`,
+      `To: ${params.to}`,
+      `Subject: ${subjectEncoded}`,
+      'MIME-Version: 1.0',
+    ];
+
+    let body = '';
+
+    if (params.html) {
+      headers.push(
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+      );
+
+      const parts: string[] = [];
+      if (params.text) {
+        parts.push(
+          `--${boundary}`,
+          'Content-Type: text/plain; charset="UTF-8"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          Buffer.from(params.text, 'utf-8').toString('base64'),
+        );
+      }
+
+      parts.push(
+        `--${boundary}`,
+        'Content-Type: text/html; charset="UTF-8"',
+        'Content-Transfer-Encoding: base64',
+        '',
+        Buffer.from(params.html, 'utf-8').toString('base64'),
+        `--${boundary}--`,
+      );
+
+      body = parts.join('\r\n');
+    } else {
+      headers.push('Content-Type: text/plain; charset="UTF-8"');
+      headers.push('Content-Transfer-Encoding: base64');
+      body = Buffer.from(params.text || '', 'utf-8').toString('base64');
+    }
+
+    const emailRaw = `${headers.join('\r\n')}\r\n\r\n${body}`;
+
+    return Buffer.from(emailRaw, 'utf-8')
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+
+  private async sendViaSmtp(
+    message: {
+      to: string;
+      subject: string;
+      text: string;
+      html: string;
+    },
+    transporter: Transporter,
+  ): Promise<boolean> {
     try {
-      await this.transporter.sendMail({
+      await transporter.sendMail({
         from: env.SMTP_FROM || `Investra <${env.SMTP_USER}>`,
         ...message,
       });
@@ -331,7 +420,7 @@ export class MailService {
         this.logger.error(
           `Unable to send email to ${message.to}: ${errMsg}. ` +
             `[RENDER DETECTED] Render's Free Web Services block outbound SMTP ports (25, 465, 587). ` +
-            `To send emails on Render, set RESEND_API_KEY (from https://resend.com) or BREVO_API_KEY (from https://brevo.com) in your Render environment variables to send over HTTPS (Port 443).`,
+            `Please configure GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN in your Render environment variables to send emails via Gmail REST API over HTTPS (Port 443).`,
         );
       } else {
         this.logger.error(
