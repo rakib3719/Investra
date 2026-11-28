@@ -59,16 +59,19 @@ export const env = {
     ? parseInt(process.env.MAX_AVATAR_FILE_SIZE, 10)
     : 5 * 1024 * 1024,
   VISITOR_HASH_SALT: process.env.VISITOR_HASH_SALT || process.env.JWT_SECRET || '',
+  // Gmail REST API (OAuth 2.0 over HTTPS Port 443 - Recommended for Production / Render)
+  GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID || '',
+  GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET || '',
+  GMAIL_REFRESH_TOKEN: process.env.GMAIL_REFRESH_TOKEN || '',
+  GMAIL_USER: process.env.GMAIL_USER || '',
+
+  // Fallback SMTP (Local development)
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
   SMTP_PORT: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465,
   SMTP_SECURE: process.env.SMTP_SECURE !== 'false',
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASSWORD: process.env.SMTP_PASSWORD || '',
-  SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || '',
-
-  // Cloud Email APIs (Required for Render Free tier where outbound SMTP ports 25/465/587 are blocked)
-  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
-  BREVO_API_KEY: process.env.BREVO_API_KEY || '',
+  SMTP_FROM: process.env.SMTP_FROM || process.env.GMAIL_USER || process.env.SMTP_USER || '',
 
   // Cloudflare R2 Dual-Bucket Storage
   R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
