@@ -40,6 +40,29 @@ export class R2StorageService {
   }
 
   /**
+   * Check whether Cloudflare R2 is configured with non-placeholder credentials.
+   */
+  isConfigured(): boolean {
+    return Boolean(
+      env.R2_ACCOUNT_ID &&
+      env.R2_ACCESS_KEY_ID &&
+      env.R2_SECRET_ACCESS_KEY &&
+      !env.R2_ACCOUNT_ID.includes('placeholder')
+    );
+  }
+
+  /**
+   * Retrieves an object stream directly from Cloudflare R2.
+   */
+  async getObjectStream(bucket: string, key: string) {
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    });
+    return await this.s3Client.send(command);
+  }
+
+  /**
    * Generates a temporary Presigned PUT URL allowing the browser to directly
    * upload binary content into Cloudflare R2 without burdening the application server.
    */

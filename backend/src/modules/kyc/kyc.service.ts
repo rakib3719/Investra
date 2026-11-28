@@ -67,6 +67,75 @@ export class KycService {
             ? user.consultantProfile?.verificationStatus
             : VerificationStatus.PENDING;
 
+    // Pre-generate secure temporary access URLs so the owner can view/preview their uploaded files
+    let frontAccessUrl: string | null = null;
+    let backAccessUrl: string | null = null;
+    let selfieAccessUrl: string | null = null;
+    let poaAccessUrl: string | null = null;
+    let proofOfFundsAccessUrl: string | null = null;
+    let tradeLicenseAccessUrl: string | null = null;
+    let tinCertificateAccessUrl: string | null = null;
+
+    if (verification) {
+      const userRole = user.role as unknown as UserRole;
+      if (verification.frontMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.frontMediaId);
+          frontAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign front media URL: ${e?.message}`);
+        }
+      }
+      if (verification.backMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.backMediaId);
+          backAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign back media URL: ${e?.message}`);
+        }
+      }
+      if (verification.selfieMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.selfieMediaId);
+          selfieAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign selfie media URL: ${e?.message}`);
+        }
+      }
+      if (verification.poaMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.poaMediaId);
+          poaAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign poa media URL: ${e?.message}`);
+        }
+      }
+      if (verification.proofOfFundsMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.proofOfFundsMediaId);
+          proofOfFundsAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign proof of funds media URL: ${e?.message}`);
+        }
+      }
+      if (verification.tradeLicenseMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.tradeLicenseMediaId);
+          tradeLicenseAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign trade license media URL: ${e?.message}`);
+        }
+      }
+      if (verification.tinCertificateMediaId) {
+        try {
+          const res = await this.mediaService.getMediaAccessUrl(userId, userRole, verification.tinCertificateMediaId);
+          tinCertificateAccessUrl = res.url;
+        } catch (e) {
+          this.logger.warn(`Could not sign tin certificate media URL: ${e?.message}`);
+        }
+      }
+    }
+
     return {
       verification: verification
         ? {
@@ -92,6 +161,27 @@ export class KycService {
             proofOfFundsMediaId: verification.proofOfFundsMediaId,
             tradeLicenseMediaId: verification.tradeLicenseMediaId,
             tinCertificateMediaId: verification.tinCertificateMediaId,
+            frontMediaName: verification.frontMedia?.originalName || null,
+            backMediaName: verification.backMedia?.originalName || null,
+            selfieMediaName: verification.selfieMedia?.originalName || null,
+            poaMediaName: verification.poaMedia?.originalName || null,
+            proofOfFundsMediaName: verification.proofOfFundsMedia?.originalName || null,
+            tradeLicenseMediaName: verification.tradeLicenseMedia?.originalName || null,
+            tinCertificateMediaName: verification.tinCertificateMedia?.originalName || null,
+            frontAccessUrl,
+            backAccessUrl,
+            selfieAccessUrl,
+            poaAccessUrl,
+            proofOfFundsAccessUrl,
+            tradeLicenseAccessUrl,
+            tinCertificateAccessUrl,
+            frontMimeType: verification.frontMedia?.mimeType || null,
+            backMimeType: verification.backMedia?.mimeType || null,
+            selfieMimeType: verification.selfieMedia?.mimeType || null,
+            poaMimeType: verification.poaMedia?.mimeType || null,
+            proofOfFundsMimeType: verification.proofOfFundsMedia?.mimeType || null,
+            tradeLicenseMimeType: verification.tradeLicenseMedia?.mimeType || null,
+            tinCertificateMimeType: verification.tinCertificateMedia?.mimeType || null,
             hasFront: Boolean(verification.frontMediaId),
             hasBack: Boolean(verification.backMediaId),
             hasSelfie: Boolean(verification.selfieMediaId),
