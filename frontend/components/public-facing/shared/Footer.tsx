@@ -148,7 +148,6 @@ export default function Footer() {
               <li><Link href="/funds" className="hover:text-emerald-400 transition-colors">Investment Funds</Link></li>
               <li><Link href="/compare" className="hover:text-emerald-400 transition-colors">Business Comparison</Link></li>
               <li><Link href="/portfolio" className="hover:text-emerald-400 transition-colors">Portfolio Directory</Link></li>
-              <li><Link href="/portfolio/detail" className="hover:text-emerald-400 transition-colors">Pitch Showcase</Link></li>
               <li><Link href="/consultants" className="hover:text-emerald-400 transition-colors">Verified Consultants</Link></li>
             </ul>
           </div>

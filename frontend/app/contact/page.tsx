@@ -6,6 +6,7 @@ import Footer from "@/components/public-facing/shared/Footer";
 import SpotlightCard from "@/components/ui/SpotlightCard";
 import ShinyText from "@/components/ui/ShinyText";
 import Image from "next/image";
+import Link from "next/link";
 import { FaFacebookF, FaLinkedinIn, FaGithub, FaEnvelope } from "react-icons/fa";
 import { FiArrowUpRight } from "react-icons/fi";
 import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
@@ -372,10 +373,10 @@ export default function ContactPage() {
                 </p>
               </div>
               <div className="pt-4 flex justify-start">
-                <a href="/portfolio/detail" className="bg-[#064e3b] hover:bg-[#043c2e] text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors font-heading flex items-center gap-2 group-hover:scale-102 cursor-pointer shadow-xs">
-                  <span>Pitch Showcase</span>
+                <Link href="/portfolio" className="bg-[#064e3b] hover:bg-[#043c2e] text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors font-heading flex items-center gap-2 group-hover:scale-102 cursor-pointer shadow-xs">
+                  <span>Explore Portfolio</span>
                   <FiArrowUpRight className="w-4 h-4" />
-                </a>
+                </Link>
               </div>
             </div>
 

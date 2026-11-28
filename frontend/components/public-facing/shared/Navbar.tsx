@@ -99,20 +99,6 @@ const menuItems: MenuItem[] = [
     image:
       "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=600&q=80",
   },
-  {
-    name: "Service Detail",
-    href: "/services/detail",
-    icon: FileText,
-    image:
-      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "Pitch Showcase",
-    href: "/portfolio/detail",
-    icon: TrendingUp,
-    image:
-      "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=600&q=80",
-  },
 ];
 
 export default function Navbar() {
