@@ -61,6 +61,18 @@ export interface ChangePasswordInput {
   newPassword: string;
 }
 
+export interface ChangePasswordResponse {
+  message: string;
+  success?: boolean;
+  accessToken?: string;
+  refreshToken?: string;
+}
+
+export interface VerifyPasswordResponse {
+  isValid: boolean;
+  message: string;
+}
+
 export interface AuthMessage {
   message: string;
 }

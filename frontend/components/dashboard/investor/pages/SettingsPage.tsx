@@ -6,6 +6,9 @@ import {
   Bell,
   Building2,
   Check,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
   ChevronRight,
   CircleUserRound,
   CreditCard,
@@ -22,6 +25,7 @@ import {
 import type { AuthUser } from "@/lib/auth/types";
 import { toast } from "@/lib/toast";
 import { Panel, PrimaryButton, SecondaryButton, SectionHeading, StatusPill } from "../InvestorUI";
+import { authApi } from "@/lib/auth/auth-api";
 import { useChangePasswordMutation } from "@/lib/auth/auth-hooks";
 import { useMyProfileQuery, useUpdateMyProfileMutation } from "@/lib/profile/profile-hooks";
 import { useMyKycQuery } from "@/lib/kyc/kyc-hooks";
@@ -65,6 +69,37 @@ export function SettingsPage({ user }: { user: AuthUser }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [isVerifyingCurrent, setIsVerifyingCurrent] = useState(false);
+  const [currentPasswordStatus, setCurrentPasswordStatus] = useState<"idle" | "valid" | "invalid">("idle");
+  const [currentPasswordError, setCurrentPasswordError] = useState("");
+
+  const handleVerifyCurrentPassword = async () => {
+    if (!currentPassword) {
+      toast.error("Please enter your current password first.");
+      return;
+    }
+    setIsVerifyingCurrent(true);
+    setCurrentPasswordError("");
+    try {
+      const res = await authApi.verifyCurrentPassword(currentPassword);
+      if (res.isValid) {
+        setCurrentPasswordStatus("valid");
+        toast.success("Current password verified. You can now set your new password.");
+      } else {
+        setCurrentPasswordStatus("invalid");
+        setCurrentPasswordError(res.message || "Current password does not match our records.");
+        toast.error(res.message || "Current password does not match.");
+      }
+    } catch (err: any) {
+      setCurrentPasswordStatus("invalid");
+      const msg = err?.response?.data?.message || err?.message || "Current password is incorrect.";
+      setCurrentPasswordError(msg);
+      toast.error(msg);
+    } finally {
+      setIsVerifyingCurrent(false);
+    }
+  };
 
   // Investment preferences state
   const [riskTolerance, setRiskTolerance] = useState("Balanced growth");
@@ -124,10 +159,40 @@ export function SettingsPage({ user }: { user: AuthUser }) {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCurrentPasswordError("");
+
     if (!currentPassword) {
+      setCurrentPasswordError("Please enter your current password.");
       toast.error("Please enter your current password.");
       return;
     }
+
+    // Step 1: Check old password against database first!
+    if (currentPasswordStatus !== "valid") {
+      setIsVerifyingCurrent(true);
+      try {
+        const verifyRes = await authApi.verifyCurrentPassword(currentPassword);
+        if (!verifyRes.isValid) {
+          setCurrentPasswordStatus("invalid");
+          setCurrentPasswordError(verifyRes.message || "Current password does not match.");
+          toast.error(verifyRes.message || "Current password does not match.");
+          setIsVerifyingCurrent(false);
+          return;
+        }
+        setCurrentPasswordStatus("valid");
+      } catch (err: any) {
+        setCurrentPasswordStatus("invalid");
+        const msg = err?.response?.data?.message || err?.message || "Current password is incorrect.";
+        setCurrentPasswordError(msg);
+        toast.error(msg);
+        setIsVerifyingCurrent(false);
+        return;
+      } finally {
+        setIsVerifyingCurrent(false);
+      }
+    }
+
+    // Step 2: Validate new password requirements
     if (newPassword.length < 12) {
       toast.error("New password must be at least 12 characters long.");
       return;
@@ -136,11 +201,16 @@ export function SettingsPage({ user }: { user: AuthUser }) {
       toast.error("New password must include uppercase, lowercase, numbers, and symbols.");
       return;
     }
+    if (newPassword === currentPassword) {
+      toast.error("New password must be different from your current password.");
+      return;
+    }
     if (newPassword !== confirmPassword) {
       toast.error("New passwords do not match.");
       return;
     }
 
+    // Step 3: Perform secure backend change
     try {
       await changePasswordMutation.mutateAsync({
         currentPassword,
@@ -150,9 +220,16 @@ export function SettingsPage({ user }: { user: AuthUser }) {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setCurrentPasswordStatus("idle");
+      setCurrentPasswordError("");
       setIsChangingPassword(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || err.message || "Failed to change password. Please verify current password.");
+      const msg = err?.response?.data?.message || err.message || "Failed to change password. Please verify current password.";
+      if (msg.toLowerCase().includes("current password")) {
+        setCurrentPasswordStatus("invalid");
+        setCurrentPasswordError(msg);
+      }
+      toast.error(msg);
     }
   };
 
@@ -186,6 +263,16 @@ export function SettingsPage({ user }: { user: AuthUser }) {
 
   const kycStatus = kycQuery.data?.status || "PENDING";
   const isKycVerified = kycStatus === "VERIFIED";
+
+  // Password requirements calculation
+  const hasMinLength = newPassword.length >= 12;
+  const hasUpper = /[A-Z]/.test(newPassword);
+  const hasLower = /[a-z]/.test(newPassword);
+  const hasNumber = /\d/.test(newPassword);
+  const hasSpecial = /[^A-Za-z0-9]/.test(newPassword);
+  const isDifferentFromCurrent = currentPassword ? newPassword !== currentPassword : true;
+  const isConfirmMatch = Boolean(confirmPassword && newPassword === confirmPassword);
+  const isAllNewValid = hasMinLength && hasUpper && hasLower && hasNumber && hasSpecial && isDifferentFromCurrent;
 
   const initials = `${firstName?.[0] ?? user.firstName?.[0] ?? user.email[0]}${lastName?.[0] ?? user.lastName?.[0] ?? ""}`.toUpperCase();
 
@@ -331,70 +418,199 @@ export function SettingsPage({ user }: { user: AuthUser }) {
 
                 {/* Inline Password Change Expander */}
                 {isChangingPassword && (
-                  <form onSubmit={handleChangePassword} className="mt-4 pt-4 border-t border-slate-100 space-y-3 max-w-lg">
-                    <div>
-                      <span className="mb-1 block text-[11px] font-bold text-slate-600">Current password</span>
-                      <div className="relative">
+                  <form onSubmit={handleChangePassword} className="mt-4 pt-4 border-t border-slate-100 space-y-4 max-w-xl">
+                    {/* Step 1: Current Password Verification */}
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-700">
+                          Current password <span className="text-rose-500">*</span>
+                        </label>
+                        {currentPasswordStatus === "valid" && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Verified
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="relative flex items-center">
                         <input
                           type={showCurrentPass ? "text" : "password"}
                           value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder="Enter current password"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-xs font-medium text-slate-800 outline-none focus:border-emerald-500"
+                          onChange={(e) => {
+                            setCurrentPassword(e.target.value);
+                            if (currentPasswordStatus !== "idle") {
+                              setCurrentPasswordStatus("idle");
+                              setCurrentPasswordError("");
+                            }
+                          }}
+                          placeholder="Enter your current password"
+                          className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pr-24 text-xs font-medium text-slate-800 outline-none transition ${
+                            currentPasswordStatus === "valid"
+                              ? "border-emerald-500 ring-1 ring-emerald-500"
+                              : currentPasswordStatus === "invalid"
+                              ? "border-rose-400 bg-rose-50/20"
+                              : "border-slate-200 focus:border-emerald-500"
+                          }`}
                         />
-                        <button
-                          type="button"
-                          onClick={() => setShowCurrentPass(!showCurrentPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                        >
-                          {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
+                        <div className="absolute right-2 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setShowCurrentPass(!showCurrentPass)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition"
+                            title={showCurrentPass ? "Hide password" : "Show password"}
+                          >
+                            {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleVerifyCurrentPassword}
+                            disabled={!currentPassword || isVerifyingCurrent || currentPasswordStatus === "valid"}
+                            className="rounded-lg bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-[11px] font-semibold text-white px-2.5 py-1.5 transition flex items-center gap-1 cursor-pointer"
+                          >
+                            {isVerifyingCurrent ? (
+                              <>
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                <span>Checking...</span>
+                              </>
+                            ) : currentPasswordStatus === "valid" ? (
+                              <span>Verified</span>
+                            ) : (
+                              <span>Check</span>
+                            )}
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Current Password Status Feedback */}
+                      {currentPasswordStatus === "valid" ? (
+                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          Current password matches our database. Enter your new password below.
+                        </p>
+                      ) : currentPasswordStatus === "invalid" ? (
+                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-rose-600">
+                          <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                          {currentPasswordError || "Current password is incorrect. Please verify and try again."}
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">
+                          We verify your existing password before updating to keep your account safe.
+                        </p>
+                      )}
                     </div>
 
-                    <div>
-                      <span className="mb-1 block text-[11px] font-bold text-slate-600">New password (minimum 12 characters)</span>
+                    {/* Step 2: New Password */}
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-slate-700">
+                        New password <span className="text-rose-500">*</span>
+                      </label>
                       <div className="relative">
                         <input
                           type={showNewPass ? "text" : "password"}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="Uppercase, lowercase, numbers & symbols"
+                          placeholder="Create a strong, unique password"
                           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-xs font-medium text-slate-800 outline-none focus:border-emerald-500"
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPass(!showNewPass)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
                         >
                           {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
+
+                      {/* Real-time Password Strength Criteria Checklist */}
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                        <span className={`inline-flex items-center gap-1.5 ${hasMinLength ? "text-emerald-700 font-semibold" : "text-slate-400"}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${hasMinLength ? "bg-emerald-600" : "bg-slate-300"}`} />
+                          12+ characters
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${hasUpper && hasLower ? "text-emerald-700 font-semibold" : "text-slate-400"}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${hasUpper && hasLower ? "bg-emerald-600" : "bg-slate-300"}`} />
+                          Upper &amp; lowercase
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${hasNumber ? "text-emerald-700 font-semibold" : "text-slate-400"}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${hasNumber ? "bg-emerald-600" : "bg-slate-300"}`} />
+                          At least 1 number
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${hasSpecial ? "text-emerald-700 font-semibold" : "text-slate-400"}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${hasSpecial ? "bg-emerald-600" : "bg-slate-300"}`} />
+                          1 special symbol (!@#$)
+                        </span>
+                        {currentPassword && (
+                          <span className={`col-span-2 inline-flex items-center gap-1.5 ${isDifferentFromCurrent ? "text-emerald-700 font-semibold" : "text-rose-500 font-semibold"}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${isDifferentFromCurrent ? "bg-emerald-600" : "bg-rose-500"}`} />
+                            {isDifferentFromCurrent ? "Different from current password" : "Must not match current password"}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <div>
-                      <span className="mb-1 block text-[11px] font-bold text-slate-600">Confirm new password</span>
-                      <input
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-type new password"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 outline-none focus:border-emerald-500"
-                      />
+                    {/* Step 3: Confirm Password */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-700">
+                          Confirm new password <span className="text-rose-500">*</span>
+                        </label>
+                        {confirmPassword && (
+                          <span className={`text-[11px] font-semibold ${isConfirmMatch ? "text-emerald-700" : "text-rose-500"}`}>
+                            {isConfirmMatch ? "✓ Passwords match" : "✕ Passwords do not match"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input
+                          type={showConfirmPass ? "text" : "password"}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-type your new password"
+                          className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pr-10 text-xs font-medium text-slate-800 outline-none transition ${
+                            confirmPassword && !isConfirmMatch
+                              ? "border-rose-300 focus:border-rose-500"
+                              : confirmPassword && isConfirmMatch
+                              ? "border-emerald-500 focus:border-emerald-500"
+                              : "border-slate-200 focus:border-emerald-500"
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPass(!showConfirmPass)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                        >
+                          {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
                     </div>
 
+                    {/* Action buttons */}
                     <div className="pt-2 flex items-center gap-3">
                       <button
                         type="submit"
-                        disabled={changePasswordMutation.isPending || !currentPassword || !newPassword}
-                        className="rounded-xl bg-[#065f46] hover:bg-[#044c38] px-4 py-2 text-xs font-bold text-white transition disabled:opacity-50 cursor-pointer"
+                        disabled={changePasswordMutation.isPending || isVerifyingCurrent || !currentPassword || !isAllNewValid || !isConfirmMatch}
+                        className="rounded-xl bg-[#065f46] hover:bg-[#044c38] px-5 py-2.5 text-xs font-bold text-white transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-2 shadow-sm"
                       >
-                        {changePasswordMutation.isPending ? "Updating password..." : "Save new password"}
+                        {changePasswordMutation.isPending ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Updating password...</span>
+                          </>
+                        ) : (
+                          <span>Save new password</span>
+                        )}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setIsChangingPassword(false)}
-                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                        onClick={() => {
+                          setIsChangingPassword(false);
+                          setCurrentPassword("");
+                          setNewPassword("");
+                          setConfirmPassword("");
+                          setCurrentPasswordStatus("idle");
+                          setCurrentPasswordError("");
+                        }}
+                        className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 transition"
                       >
                         Cancel
                       </button>
