@@ -30,7 +30,16 @@ export const env = {
     | 'production'
     | 'test',
   PORT: process.env.PORT ? parseInt(process.env.PORT, 10) : 3000,
-  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000',
+  FRONTEND_URL: (() => {
+    const raw = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (!raw || raw.includes('localhost') || raw.includes('127.0.0.1'))
+    ) {
+      return 'https://investra-three.vercel.app';
+    }
+    return raw || 'http://localhost:3000';
+  })(),
   TRUSTED_ORIGINS: (
     process.env.TRUSTED_ORIGINS ||
     process.env.FRONTEND_URL ||

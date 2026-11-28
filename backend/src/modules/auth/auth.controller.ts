@@ -255,8 +255,16 @@ export class AuthController {
       'If the email exists in our system, you will receive a reset link shortly.',
     type: ForgotPasswordResponseDataDto,
   })
-  forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto);
+  forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Req() req?: express.Request,
+  ) {
+    const origin = (req?.headers?.origin || req?.headers?.referer) as
+      | string
+      | undefined;
+    return origin
+      ? this.authService.forgotPassword(dto, origin)
+      : this.authService.forgotPassword(dto);
   }
 
   @Post('reset-password')

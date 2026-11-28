@@ -21,7 +21,7 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UserRole } from '../../common/enums/user-role.enum';
-import { env } from '../../common/config/env.config';
+import { env, isAllowedOrigin } from '../../common/config/env.config';
 import { MailService } from '../mail/mail.service';
 
 @Injectable()
@@ -292,11 +292,23 @@ export class AuthService {
   /**
    * Initiates forgot password flow by generating a temporary password reset token.
    */
-  async forgotPassword(dto: ForgotPasswordDto) {
+  async forgotPassword(dto: ForgotPasswordDto, clientOrigin?: string) {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
+
+    let frontendUrl = env.FRONTEND_URL;
+    if (clientOrigin) {
+      try {
+        const parsed = new URL(clientOrigin).origin;
+        if (isAllowedOrigin(parsed)) {
+          frontendUrl = parsed;
+        }
+      } catch {
+        // fallback to env.FRONTEND_URL
+      }
+    }
 
     if (user) {
       const resetToken = this.jwtService.sign(
@@ -305,11 +317,18 @@ export class AuthService {
       );
 
       // Send asynchronously without blocking the user response
-      void this.mailService.sendPasswordResetEmail(user.email, resetToken, user.firstName ?? undefined).catch((err) => {
-        this.logger.error(
-          `Failed to send password reset email to ${user.email}: ${err?.message || err}`,
-        );
-      });
+      void this.mailService
+        .sendPasswordResetEmail(
+          user.email,
+          resetToken,
+          user.firstName ?? undefined,
+          frontendUrl,
+        )
+        .catch((err) => {
+          this.logger.error(
+            `Failed to send password reset email to ${user.email}: ${err?.message || err}`,
+          );
+        });
     }
 
     return {
