@@ -195,6 +195,21 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post('verify-current-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth('accessToken')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Verify current password for the active authenticated user',
+  })
+  async verifyCurrentPassword(
+    @CurrentUser() user: CurrentAuthUser,
+    @Body('currentPassword') currentPassword: string,
+  ) {
+    return this.authService.verifyCurrentPassword(user.id, currentPassword);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth('accessToken')
@@ -202,7 +217,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Change password for the current user',
     description:
-      'Requires the current password, revokes every session, and invalidates all existing access tokens.',
+      'Verifies the current password, updates to the new password, revokes other sessions, and issues fresh credentials.',
   })
   async changePassword(
     @CurrentUser() user: CurrentAuthUser,
@@ -211,8 +226,12 @@ export class AuthController {
   ) {
     const result = await this.authService.changePassword(user.id, dto);
     const cookieOptions = this.getCookieOptions();
-    res.clearCookie('accessToken', cookieOptions);
-    res.clearCookie('refreshToken', cookieOptions);
+    if (result.accessToken) {
+      res.cookie('accessToken', result.accessToken, cookieOptions);
+    }
+    if (result.refreshToken) {
+      res.cookie('refreshToken', result.refreshToken, cookieOptions);
+    }
     return result;
   }
 
