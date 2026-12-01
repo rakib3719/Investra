@@ -60,46 +60,46 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Corporate Advisory Board / Advisors */}
+        {/* Executive Leadership & Advisory Council */}
         <section className="max-w-[1600px] mx-auto w-full px-6 md:px-12 lg:px-24 xl:px-[100px] mt-24 space-y-12">
           
           <div className="text-center max-w-xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary font-heading">Advisory Council</span>
-            <h2 className="text-3xl font-heading font-black text-secondary">Meet Our Elite Consultants</h2>
+            <span className="text-xs font-bold uppercase tracking-wider text-primary font-heading">Leadership & Advisors</span>
+            <h2 className="text-3xl font-heading font-black text-secondary">Executive Council & Partners</h2>
             <p className="text-xs text-slate-500 font-body leading-relaxed">
-              Highly certified sector experts providing guidance, review, and premium mentorship sessions on our platform.
+              Venture architects and certified sector experts providing guidance, review, and premium platform infrastructure.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
             
-            {/* Consultant 1 */}
+            {/* Consultant 1 - Syed Rakib Hasan */}
             <SpotlightCard spotlightColor="rgba(16, 185, 129, 0.06)" className="bg-white border border-slate-200/60 rounded-3xl p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
-                <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-50 shadow-xs">
+                <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-900 shadow-xs">
                   <Image
-                    src="/advisor_labonno.png"
-                    alt="Labonno"
+                    src="/rakib.jpg"
+                    alt="Syed Rakib Hasan"
                     fill
                     sizes="300px"
-                    className="object-cover"
+                    className="object-cover object-top"
                   />
                 </div>
                 <div>
-                  <h3 className="text-base font-heading font-black text-secondary">Labonno</h3>
-                  <p className="text-[10px] text-primary font-bold font-heading uppercase tracking-wider">Lead AgriTech Advisor</p>
+                  <h3 className="text-base font-heading font-black text-secondary">Syed Rakib Hasan</h3>
+                  <p className="text-[10px] text-primary font-bold font-heading uppercase tracking-wider">Founding Engineer &amp; Platform Architect</p>
                 </div>
                 <p className="text-xs text-slate-500 font-body leading-relaxed">
-                  Over 10 years of experience directing startup supply chain logistics and organic agriculture business modeling.
+                  Principal software engineer behind Investra&apos;s real-time deal engine, OAuth infrastructure, and venture networking platform.
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] font-heading font-bold text-slate-400">
-                <span>REVENUE SHARE: 80%</span>
+                <span>FOUNDING PARTNER</span>
                 <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">Verified</span>
               </div>
             </SpotlightCard>
 
-            {/* Consultant 2 */}
+            {/* Consultant 2 - Marco Jansen */}
             <SpotlightCard spotlightColor="rgba(16, 185, 129, 0.06)" className="bg-white border border-slate-200/60 rounded-3xl p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-50 shadow-xs">
@@ -120,28 +120,35 @@ export default function AboutPage() {
                 </p>
               </div>
               <div className="pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] font-heading font-bold text-slate-400">
-                <span>REVENUE SHARE: 80%</span>
+                <span>VENTURE PARTNER</span>
                 <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">Verified</span>
               </div>
             </SpotlightCard>
 
-            {/* Consultant 3 */}
+            {/* Consultant 3 - Labonno */}
             <SpotlightCard spotlightColor="rgba(16, 185, 129, 0.06)" className="bg-white border border-slate-200/60 rounded-3xl p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
-                <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-50 shadow-xs flex items-center justify-center text-slate-300">
-                  <Users className="w-12 h-12" />
+                <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-50 shadow-xs">
+                  <Image
+                    src="/advisor_labonno.png"
+                    alt="Labonno"
+                    fill
+                    sizes="300px"
+                    className="object-cover"
+                  />
                 </div>
                 <div>
-                  <h3 className="text-base font-heading font-black text-secondary">Join As Consultant</h3>
-                  <p className="text-[10px] text-slate-400 font-bold font-heading uppercase tracking-wider">Share Expertise</p>
+                  <h3 className="text-base font-heading font-black text-secondary">Labonno</h3>
+                  <p className="text-[10px] text-primary font-bold font-heading uppercase tracking-wider">Lead AgriTech Advisor</p>
                 </div>
                 <p className="text-xs text-slate-500 font-body leading-relaxed">
-                  Create Zoom cohorts, publish pre-recorded video tutorials, track session earnings, and build a consulting presence.
+                  Over 10 years of experience directing startup supply chain logistics and organic agriculture business modeling.
                 </p>
               </div>
-              <button className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold font-heading transition-colors cursor-pointer mt-4">
-                Become a Mentor
-              </button>
+              <div className="pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] font-heading font-bold text-slate-400">
+                <span>EXPERT MENTOR</span>
+                <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">Verified</span>
+              </div>
             </SpotlightCard>
 
           </div>

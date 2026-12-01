@@ -34,6 +34,21 @@ interface Advisor {
 
 const advisorsList: Advisor[] = [
   {
+    id: "adv-0",
+    name: "Syed Rakib Hasan",
+    role: "Founding Engineer & Chief Systems Architect",
+    fund: "Investra Core Infrastructure",
+    trackRecord: "$50M+ Venture Platform Ecosystem",
+    bio: "Lead interface engineer and distributed cloud architect. Architected Investra's real-time deal telemetry, secure OAuth communications, and venture fundraising pipelines.",
+    avatar: "/rakib.jpg",
+    specialization: "Venture Capital",
+    stats: {
+      dealsApproved: 38,
+      capitalManaged: "$50M",
+      avgYield: "22.4% IRR"
+    }
+  },
+  {
     id: "adv-1",
     name: "Mahmudur Rahman, CFA",
     role: "Managing Director & Senior Investment Partner",
