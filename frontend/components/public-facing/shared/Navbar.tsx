@@ -79,14 +79,14 @@ const menuItems: MenuItem[] = [
       "https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&w=600&q=80",
   },
   {
-    name: "Portfolio",
+    name: "Portfolio Directory",
     href: "/portfolio",
     icon: Briefcase,
     image:
       "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=600&q=80",
   },
   {
-    name: "Our Team",
+    name: "Advisory Board",
     href: "/advisors",
     icon: Users,
     image:
@@ -98,27 +98,6 @@ const menuItems: MenuItem[] = [
     icon: DollarSign,
     image:
       "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "Service Detail",
-    href: "/services/detail",
-    icon: FileText,
-    image:
-      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "Portfolio Detail",
-    href: "/portfolio/detail",
-    icon: TrendingUp,
-    image:
-      "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "404 Error Page",
-    href: "/404",
-    icon: AlertCircle,
-    image:
-      "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80",
   },
 ];
 
@@ -314,9 +293,12 @@ export default function Navbar() {
                             <h4 className="text-[11px] font-bold text-slate-800 font-heading">
                               Email Us
                             </h4>
-                            <p className="text-[10px] text-slate-500 font-body">
-                              Info@Investra.Com
-                            </p>
+                            <a
+                              href="mailto:sd.rakib36@gmail.com"
+                              className="text-[10px] text-slate-500 hover:text-[#064e3b] font-body transition-colors"
+                            >
+                              sd.rakib36@gmail.com
+                            </a>
                           </div>
                         </div>
                       </div>

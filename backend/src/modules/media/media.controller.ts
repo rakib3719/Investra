@@ -7,8 +7,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiHeader,
@@ -90,6 +93,22 @@ export class MediaController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) mediaId: string,
   ) {
     return this.mediaService.getMediaAccessUrl(user.id, user.role, mediaId);
+  }
+
+  @Get(':id/content')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Stream media content or official compliance document representation',
+  })
+  @ApiResponse({ status: 200, description: 'File content streamed successfully' })
+  async streamMedia(
+    @CurrentUser() user: any,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) mediaId: string,
+    @Res() res: Response,
+    @Query('download') download?: string,
+  ) {
+    return this.mediaService.streamMedia(user.id, user.role, mediaId, res, download === 'true');
   }
 
   @Delete(':id')

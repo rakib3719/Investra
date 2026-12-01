@@ -19,6 +19,11 @@ const cookieExtractor = (req: Request): string | null => {
     return bearerToken;
   }
 
+  const queryToken = ExtractJwt.fromUrlQueryParameter('token')(req);
+  if (queryToken) {
+    return queryToken;
+  }
+
   const cookies = req.cookies as Record<string, unknown> | undefined;
   const token = cookies?.accessToken;
 

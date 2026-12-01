@@ -257,6 +257,43 @@ export class MailService {
     });
   }
 
+  async sendContactEmail(payload: {
+    name: string;
+    email: string;
+    phone?: string;
+    message: string;
+  }): Promise<boolean> {
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+        <div style="background: #064e3b; padding: 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">Investra Support Desk</h1>
+          <p style="color: #a7f3d0; margin: 6px 0 0; font-size: 13px;">New Contact Inbound Inquiry</p>
+        </div>
+        <div style="padding: 24px; color: #1e293b; line-height: 1.6;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+            <p style="margin: 0 0 8px;"><strong>Sender Name:</strong> ${payload.name}</p>
+            <p style="margin: 0 0 8px;"><strong>Email:</strong> <a href="mailto:${payload.email}" style="color: #064e3b; text-decoration: underline;">${payload.email}</a></p>
+            ${payload.phone ? `<p style="margin: 0;"><strong>Phone:</strong> ${payload.phone}</p>` : ''}
+          </div>
+          <h3 style="font-size: 14px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; margin: 0 0 8px;">Message:</h3>
+          <div style="background: #ffffff; border-left: 4px solid #10b981; border: 1px solid #e2e8f0; border-left-width: 4px; border-radius: 8px; padding: 16px;">
+            <p style="margin: 0; white-space: pre-wrap; font-size: 14px; color: #334155;">${payload.message}</p>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin: 24px 0 0; text-align: center;">
+            This email was sent from the Investra Contact Support Form over secure HTTPS.
+          </p>
+        </div>
+      </div>
+    `;
+
+    return this.send({
+      to: 'sd.rakib36@gmail.com',
+      subject: `[Investra Contact] New message from ${payload.name}`,
+      text: `Name: ${payload.name}\nEmail: ${payload.email}\nPhone: ${payload.phone || 'N/A'}\n\nMessage:\n${payload.message}`,
+      html,
+    });
+  }
+
   private async send(message: {
     to: string;
     subject: string;
