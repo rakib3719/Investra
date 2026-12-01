@@ -47,6 +47,7 @@ const authServiceMock = {
   resendVerificationEmail: jest.fn(),
   forgotPassword: jest.fn(),
   resetPassword: jest.fn(),
+  verifyCurrentPassword: jest.fn(),
   changePassword: jest.fn(),
 };
 
@@ -232,14 +233,17 @@ describe('AuthController', () => {
   });
 
   describe('POST /auth/change-password', () => {
-    it('changes the password and clears this browser session', async () => {
+    it('verifies old password, changes to new password, and sets fresh session cookies', async () => {
       const response = createResponseMock();
       const dto = {
         currentPassword: 'SecurePass123!',
         newPassword: 'NewSecurePass123!',
       };
       const result = {
-        message: 'Password changed. Please sign in again on this device and your other devices.',
+        success: true,
+        message: 'Password changed successfully.',
+        accessToken: 'fresh-access-token',
+        refreshToken: 'fresh-refresh-token',
       };
       authServiceMock.changePassword.mockResolvedValue(result);
 
@@ -248,10 +252,16 @@ describe('AuthController', () => {
       ).resolves.toEqual(result);
 
       expect(authServiceMock.changePassword).toHaveBeenCalledWith(currentUser.id, dto);
-      expect(response.clearCookie).toHaveBeenNthCalledWith(1, 'accessToken',
+      expect(response.cookie).toHaveBeenNthCalledWith(
+        1,
+        'accessToken',
+        'fresh-access-token',
         expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/' }),
       );
-      expect(response.clearCookie).toHaveBeenNthCalledWith(2, 'refreshToken',
+      expect(response.cookie).toHaveBeenNthCalledWith(
+        2,
+        'refreshToken',
+        'fresh-refresh-token',
         expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/' }),
       );
     });
@@ -319,6 +329,21 @@ describe('AuthController', () => {
   describe('GET /auth/me', () => {
     it('returns the user attached by JwtAuthGuard and CurrentUser', () => {
       expect(controller.getProfile(currentUser)).toBe(currentUser);
+    });
+  });
+
+  describe('POST /auth/verify-current-password', () => {
+    it('verifies the provided current password for the active user', async () => {
+      const result = { isValid: true, message: 'Current password verified' };
+      authServiceMock.verifyCurrentPassword.mockResolvedValue(result);
+
+      await expect(
+        controller.verifyCurrentPassword(currentUser, 'OldPassword123!'),
+      ).resolves.toEqual(result);
+      expect(authServiceMock.verifyCurrentPassword).toHaveBeenCalledWith(
+        currentUser.id,
+        'OldPassword123!',
+      );
     });
   });
 });

@@ -422,25 +422,50 @@ export class AuthService {
     }
   }
 
+  async verifyCurrentPassword(userId: string, currentPassword: string): Promise<{ isValid: boolean; message: string }> {
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      throw new BadRequestException('Current password is required');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const isValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isValid) {
+      return { isValid: false, message: 'Current password does not match' };
+    }
+    return { isValid: true, message: 'Current password verified' };
+  }
+
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
+    // 1. Verify old password first!
     const currentPasswordValid = await bcrypt.compare(dto.currentPassword, user.password);
     if (!currentPasswordValid) {
-      throw new UnauthorizedException('Current password is incorrect');
+      throw new UnauthorizedException('Current password is incorrect. Please verify your existing password and try again.');
     }
 
+    // 2. Ensure new password is not identical to current password
     if (await bcrypt.compare(dto.newPassword, user.password)) {
-      throw new BadRequestException('Choose a password you have not used for this account');
+      throw new BadRequestException('New password must be different from your current password.');
     }
 
-    await this.prisma.$transaction([
+    const hashedPassword = await bcrypt.hash(dto.newPassword, env.BCRYPT_ROUNDS);
+
+    // 3. Atomically update password and increment tokenVersion (revokes old tokens)
+    const [updatedUser] = await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: user.id },
         data: {
-          password: await bcrypt.hash(dto.newPassword, env.BCRYPT_ROUNDS),
+          password: hashedPassword,
           tokenVersion: { increment: 1 },
+        },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          tokenVersion: true,
         },
       }),
       this.prisma.refreshSession.updateMany({
@@ -449,14 +474,27 @@ export class AuthService {
       }),
     ]);
 
-    // Send password changed security alert
+    // 4. Generate fresh session tokens so the current user remains securely authenticated
+    const tokens = await this.createSessionTokens(
+      updatedUser.id,
+      updatedUser.email,
+      updatedUser.role,
+      updatedUser.tokenVersion,
+    );
+
+    // 5. Send password changed security alert email asynchronously
     void this.mailService.sendPasswordChangedEmail(user.email, user.firstName ?? undefined).catch((err) => {
       this.logger.error(
         `Failed to send password changed email to ${user.email}: ${err?.message || err}`,
       );
     });
 
-    return { message: 'Password changed. Please sign in again on this device and your other devices.' };
+    return {
+      success: true,
+      message: 'Password changed successfully. Your credentials have been updated securely.',
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    };
   }
 
   // HELPER METHODS

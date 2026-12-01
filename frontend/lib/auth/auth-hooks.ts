@@ -72,13 +72,12 @@ export function useChangePasswordMutation() {
 
   return useMutation({
     mutationFn: (input: ChangePasswordInput) => authApi.changePassword(input),
-    onSuccess: async () => {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('investra_access_token');
+    onSuccess: async (data) => {
+      // If the backend issued fresh session tokens, keep the user session alive smoothly
+      if (typeof window !== 'undefined' && data?.accessToken) {
+        localStorage.setItem('investra_access_token', data.accessToken);
       }
-      await queryClient.cancelQueries({ queryKey: authKeys.me() });
-      queryClient.setQueryData<AuthUser | null>(authKeys.me(), null);
-      queryClient.removeQueries({ queryKey: ['profile'] });
+      await queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 }
